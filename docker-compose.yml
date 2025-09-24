@@ -1,0 +1,49 @@
+version: "3.9"
+
+services:
+  # Frontend React app
+  frontend:
+    build: .
+    container_name: frontend-app
+    ports:
+      - "3000:80" # Access app at http://localhost:3000
+    depends_on:
+      - supabase-db
+      - supabase-auth
+
+  # Supabase Postgres Database
+  supabase-db:
+    image: supabase/postgres:15.1.0.67
+    container_name: supabase-db
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: yourpassword
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  # Supabase Auth (GoTrue service)
+  supabase-auth:
+    image: supabase/gotrue:v2.143.0
+    container_name: supabase-auth
+    restart: always
+    ports:
+      - "8000:8000"   # Changed port
+    environment:
+      GOTRUE_SITE_URL: http://localhost:3000          # frontend URL
+      API_EXTERNAL_URL: http://localhost:8000         # updated external URL
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 8000                           # updated port
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://postgres:yourpassword@supabase-db:5432/postgres
+      GOTRUE_JWT_SECRET: super-secret-jwt-token-with-at-least-32-chars
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_DISABLE_SIGNUP: "false"
+    depends_on:
+      - supabase-db
+
+volumes:
+  db_data:
